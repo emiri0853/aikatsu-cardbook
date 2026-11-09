@@ -1714,7 +1714,8 @@ async function downloadFile(filename, text, type){
 }
 
 /* ---------- settings: backup / restore ---------- */
-const APP_VERSION = "2026-11-04 r36";
+const APP_VERSION = "2026-11-09 r37";
+function maskMail(m){ if(!m) return ""; const i=m.indexOf("@"); return i<1 ? m : m[0]+"*****"+m.slice(i); }
 const BACKUP_KIND = "aikatsu-encore-cardbook";
 function stamp(){ const d=new Date(), p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
 function snapInfo(){
@@ -1948,7 +1949,7 @@ function cloudSecHtml(){
   if (!cloudEnabled()) return `<h3>スマホとパソコンで同期</h3><p>まだ設定されていません。config.js に Firebase の設定を入れると使えます。</p>`;
   if (!cloud.ready) return `<h3>スマホとパソコンで同期</h3><p>${cloud.status==="error"?"同期の準備に失敗しました。通信を確認して開き直してね":"準備中…"}</p>`;
   if (cloud.user) return `<h3>スマホとパソコンで同期</h3>
-    <p>ログイン中：<b>${esc(cloud.user.email||cloud.user.displayName||"")}</b><br>状態：${STATUS_TEXT[cloud.status]||""}</p>
+    <p>ログイン中：<b>${esc(maskMail(cloud.user.email)||cloud.user.displayName||"")}</b><br>状態：${STATUS_TEXT[cloud.status]||""}</p>
     <p>同じアカウントでログインした端末どうしで、所持数・求譲・名前・履歴が自動で同期されます（写真は端末ごと）。</p>
     <button class="btn small" data-cloud="logout">ログアウト</button>`;
   return `<h3>スマホとパソコンで同期</h3>
