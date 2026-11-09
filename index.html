@@ -48,6 +48,7 @@ body{margin:0;color:var(--ink);min-height:100%;
   font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
   font-size:15px;line-height:1.55;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px!important}/* iOSの入力時の自動拡大を防ぐ */
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--lav);outline-offset:2px}
 
@@ -1714,7 +1715,7 @@ async function downloadFile(filename, text, type){
 }
 
 /* ---------- settings: backup / restore ---------- */
-const APP_VERSION = "2026-11-09 r37";
+const APP_VERSION = "2026-11-09 r38";
 function maskMail(m){ if(!m) return ""; const i=m.indexOf("@"); return i<1 ? m : m[0]+"*****"+m.slice(i); }
 const BACKUP_KIND = "aikatsu-encore-cardbook";
 function stamp(){ const d=new Date(), p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
