@@ -228,6 +228,16 @@ body.dragging .tgrid{outline:2px dashed var(--line);outline-offset:6px;border-ra
 .rnote{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.6}
 .tprev{display:block;width:100%;border-radius:12px;box-shadow:var(--shadow);margin-top:4px}
 .tprev+.tprev{margin-top:14px}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.pitem[hidden]{display:none}
+.pitem{position:relative;border:0;padding:0;background:none;border-radius:9px;aspect-ratio:460/670;overflow:hidden}
+.pitem .pth{position:absolute;inset:0;background:var(--surface);border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--muted);overflow:hidden}
+.pitem .pth img{width:100%;height:100%;object-fit:cover}
+.pitem .pck{position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--pink);color:#fff;font-weight:900;font-size:14px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.pitem.off .pth{opacity:.3}
+.pitem.off .pck{background:#fff;color:transparent;border:2px solid var(--line)}
+.ptools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ptools .pn{margin-left:auto;font-weight:800;color:var(--ink)}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px 10px}
 .titem{min-width:0}
 .tthumb{position:relative;aspect-ratio:460/670;border-radius:8px;overflow:hidden;display:grid;place-items:center;box-shadow:var(--shadow);
@@ -1253,7 +1263,33 @@ async function openImageSheet(list, M, sections){
     toast("画像を保存しました");
   };
 }
-$("#tradeImg").addEventListener("click", ()=>{ const l=tradeList(); openImageSheet(l, TMODE[tradeMode], sectionsOf(tradeMode, l)); });
+// 画像にするカードを選ぶ（外したカードは store.imgOff[mode] に覚えておく。譲・求そのものは変えない）
+function imgOff(mode){ return new Set(((store.imgOff||{})[mode])||[]); }
+function setImgOff(mode, set){ store.imgOff=Object.assign({}, store.imgOff||{}); store.imgOff[mode]=[...set]; save(); }
+function openPickSheet(){
+  const mode=tradeMode, M=TMODE[mode], all=tradeList();
+  if (!all.length){ toast("カードがまだありません"); return; }
+  const off=imgOff(mode); [...off].forEach(n=>{ if(!all.some(c=>c.no===n)) off.delete(n); });
+  const list=[].concat(...sectionsOf(mode, all).map(sec=>sec.cards));
+  openSheet(`<h2>画像にするカードを選ぶ（${esc(M.label)}）</h2>
+    <p class="rnote" style="margin-top:0">タップで選ぶ／外す。外したカードは${esc(M.label)}に残ったままです（次に開いたときも外れたまま）。</p>
+    <input id="pkQ" type="search" placeholder="カード名・番号・アイドルで絞り込み" style="width:100%;border:2px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--bg);margin-bottom:8px">
+    <div class="ptools"><button class="btn small" id="pkAll">全部選ぶ</button><button class="btn small" id="pkNone">全部外す</button><span class="pn" id="pkN"></span></div>
+    <div class="pgrid">${list.map(c=>`<button class="pitem ${off.has(c.no)?"off":""}" data-pk="${esc(c.no)}" data-kw="${esc(kana([c.no, displayName(c), c.idol, c.brand, c.type, c.cat, c.rar].filter(Boolean).join(" ")))}"><span class="pth" data-pth="${esc(c.no)}">${esc(c.no)}</span><span class="pck">✓</span></button>`).join("")}</div>
+    <div class="btns"><button class="btn primary" id="pkGo">選んだカードで画像にする</button><button class="btn" id="pkClose">閉じる</button></div>`);
+  const upd=()=>{ $("#pkN").textContent=`${list.length-off.size} / ${list.length}種`; };
+  upd();
+  document.querySelectorAll("[data-pth]").forEach(async el=>{ const r=await imgSrc(el.dataset.pth); if(r) el.innerHTML=imgTag(r); });
+  document.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{ const n=b.dataset.pk; off.has(n)?off.delete(n):off.add(n); b.classList.toggle("off", off.has(n)); setImgOff(mode, off); upd(); });
+  // 絞り込み中は、見えているカードだけを「全部選ぶ／全部外す」
+  const shown=()=>[...document.querySelectorAll("[data-pk]")].filter(b=>!b.hidden);
+  $("#pkQ").oninput=e=>{ const ws=kana(e.target.value).trim().split(/\s+/).filter(Boolean); document.querySelectorAll("[data-pk]").forEach(b=>{ b.hidden=!ws.every(w=>b.dataset.kw.includes(w)); }); };
+  $("#pkAll").onclick=()=>{ shown().forEach(b=>{ off.delete(b.dataset.pk); b.classList.remove("off"); }); setImgOff(mode, off); upd(); };
+  $("#pkNone").onclick=()=>{ shown().forEach(b=>{ off.add(b.dataset.pk); b.classList.add("off"); }); setImgOff(mode, off); upd(); };
+  $("#pkClose").onclick=closeSheet;
+  $("#pkGo").onclick=()=>{ const sel=all.filter(c=>!off.has(c.no)); if (!sel.length){ toast("カードを選んでください"); return; } openImageSheet(sel, M, sectionsOf(mode, sel)); };
+}
+$("#tradeImg").addEventListener("click", openPickSheet);
 // カードタブ：今の絞り込み・検索・並び順のまま画像にする（枚数は所持枚数）
 $("#gridImg").addEventListener("click", ()=>{
   const list = sorted(allCards().filter(matches));
@@ -1715,7 +1751,7 @@ async function downloadFile(filename, text, type){
 }
 
 /* ---------- settings: backup / restore ---------- */
-const APP_VERSION = "2026-11-09 r38";
+const APP_VERSION = "2026-12-07 r39";
 function maskMail(m){ if(!m) return ""; const i=m.indexOf("@"); return i<1 ? m : m[0]+"*****"+m.slice(i); }
 const BACKUP_KIND = "aikatsu-encore-cardbook";
 function stamp(){ const d=new Date(), p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
@@ -1825,7 +1861,7 @@ function stableStr(v){
 function toCloudStore(s){ const c=JSON.parse(JSON.stringify(s)); c.qrmap=Object.entries(s.qrmap||{}).map(([q,n])=>({q,n})); return c; }
 function fromCloudStore(c){ c=c||{};
   const qm = Array.isArray(c.qrmap) ? Object.fromEntries(c.qrmap.map(e=>Array.isArray(e)?e:[e.q,e.n]).filter(e=>e[0])) : Object.assign({},c.qrmap||{});
-  const o={cards:Object.assign({},c.cards||{}), custom:Array.isArray(c.custom)?c.custom.slice():[], qrmap:qm}; if (c.autoGive) o.autoGive=c.autoGive; if (c.rules) o.rules=c.rules; if (c.groups) o.groups=c.groups; if (c.order) o.order=c.order; return o; }
+  const o={cards:Object.assign({},c.cards||{}), custom:Array.isArray(c.custom)?c.custom.slice():[], qrmap:qm}; if (c.autoGive) o.autoGive=c.autoGive; if (c.rules) o.rules=c.rules; if (c.groups) o.groups=c.groups; if (c.order) o.order=c.order; if (c.imgOff) o.imgOff=c.imgOff; return o; }
 function monthKey(t){ const d=new Date(t); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; }
 function groupMonths(list){ const m={}; list.forEach(s=>{ const k=monthKey(s.t); (m[k]=m[k]||[]).push(JSON.parse(JSON.stringify(s))); }); return m; }
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
