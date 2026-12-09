@@ -231,7 +231,7 @@ body.dragging .tgrid{outline:2px dashed var(--line);outline-offset:6px;border-ra
 .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
 .pitem[hidden]{display:none}
 .pitem{position:relative;border:0;padding:0;background:none;border-radius:9px;aspect-ratio:460/670;overflow:hidden}
-.pitem .pth{position:absolute;inset:0;background:var(--surface);border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--muted);overflow:hidden}
+.pitem .pth{--w2h:1.4565;position:absolute;inset:0;background:var(--surface);border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--muted);overflow:hidden}
 .pitem .pth img{width:100%;height:100%;object-fit:cover}
 .pitem .pck{position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--pink);color:#fff;font-weight:900;font-size:14px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .pitem.off .pth{opacity:.3}
@@ -681,7 +681,7 @@ async function imgSrc(no){
 function imgTag(r){ return `<img alt="" src="${esc(r.src)}" loading="lazy" decoding="async"${r.official?' class="oimg"':""}>`; }
 // 横長の画像（アクセサリーカードなど）は、公式サイトと同じように縦向きに回転して枠に収める
 document.addEventListener("load", e=>{
-  const t=e.target; if (t.tagName!=="IMG" || !t.closest(".thumb,.tthumb,.sg-th,.photo-prev")) return;
+  const t=e.target; if (t.tagName!=="IMG" || !t.closest(".thumb,.tthumb,.sg-th,.photo-prev,.pth")) return;
   t.classList.toggle("land", t.naturalWidth > t.naturalHeight*1.05);
 }, true);
 // 公式画像が読めなかったとき（オフライン等）は数字のプレースホルダーに戻す
@@ -1751,7 +1751,7 @@ async function downloadFile(filename, text, type){
 }
 
 /* ---------- settings: backup / restore ---------- */
-const APP_VERSION = "2026-12-07 r39";
+const APP_VERSION = "2026-12-07 r40";
 function maskMail(m){ if(!m) return ""; const i=m.indexOf("@"); return i<1 ? m : m[0]+"*****"+m.slice(i); }
 const BACKUP_KIND = "aikatsu-encore-cardbook";
 function stamp(){ const d=new Date(), p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
